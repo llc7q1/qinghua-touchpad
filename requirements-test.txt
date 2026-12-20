@@ -1,0 +1,3 @@
+-r requirements.txt
+opencv-python==4.13.0.92
+playwright==1.59.0

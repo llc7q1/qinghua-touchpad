@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>轻滑 4.2 · 手机触控板</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111818;color:#f0f6f3;font:15px "PingFang SC","Microsoft YaHei",sans-serif;
+ height:100vh;height:100dvh;overscroll-behavior:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+main{margin:auto;max-width:720px;height:100%;display:flex;flex-direction:column;gap:16px;
+ padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
+header,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:21px;font-weight:650;letter-spacing:.1em}
+.logo{width:32px;height:32px;color:#a7edbe}
+#status{color:#efc787;font-size:14px}
+#status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
+.online #status{color:#a7edbe}
+#pad{position:relative;min-height:0;flex:1;border-radius:28px;overflow:hidden;background-color:#1c2827;
+ background-image:radial-gradient(#a1bcb421 1px,transparent 1.2px);background-size:18px 18px;
+ border:1px solid #384642;display:grid;place-items:center;text-align:center;touch-action:none;-webkit-touch-callout:none}
+#pad:before,#pad:after{content:"";position:absolute;top:15%;bottom:15%;width:8px;
+ background:repeating-linear-gradient(#8daba660 0 1px, transparent 1px 12px);pointer-events:none}
+#pad:before{left:14px}#pad:after{right:14px}
+#guide{display:grid;justify-items:center;gap:20px;pointer-events:none}
+#guide svg{width:44px;height:120px;color:#a7edbe}
+h1{font-size:21px;letter-spacing:.06em;margin:0}
+p{font-size:14px;color:#b1c4bc;line-height:1.6;margin:0}
+#guide p{margin-top:-12px}
+#mark{position:absolute;width:64px;height:64px;border:1px solid #bbffc8;border-radius:50%;background:#bbffc82e;
+ transform:translate(-50%,-50%);pointer-events:none;display:none}
+.moving #mark{display:block}.moving #guide{opacity:.24}
+footer{color:#bccdc6;font-size:13px;min-height:44px}
+button,input{font:inherit;min-height:46px;border:0;border-radius:14px}
+button{padding:0 22px;background:#a7edbe;color:#102419;font-weight:bold;cursor:pointer}
+.online button{background:#293633;color:#deece4}
+form{width:min(76%,290px)}
+input{color:#fff;background:#101918;border:1px solid #6b8279;width:100%;font-size:21px;letter-spacing:.18em;text-align:center;margin:18px 0}
+form p{min-height:44px}
+[hidden]{display:none!important}
+@media(max-height:480px){main{gap:8px;padding:8px 20px}#guide{gap:14px}#guide svg{height:58px}form h1{display:none}input{margin:6px 0}}
+#tune{display:grid;gap:2px;border-bottom:1px solid #30413b;padding-bottom:6px}
+#tune label{display:grid;grid-template-columns:52px 1fr 56px;gap:12px;align-items:center;font-size:14px}
+#tune output{text-align:right;color:#a7edbe;font-variant-numeric:tabular-nums}
+#tune input{margin:0;padding:0;min-height:40px;min-width:0;accent-color:#a7edbe;touch-action:pan-y;cursor:pointer}
+#defaults{background:none;padding:0 4px;color:#baccc5;font-size:14px;font-weight:400}
+#defaults:before{content:'↺';font-size:19px;margin-right:7px;vertical-align:-1px}
+#tune,#defaults{display:none}
+.online #tune{display:grid}
+.online #defaults{display:block}
+.online footer span{display:none}
+.gliding #guide svg{animation:coast .55s alternate infinite ease-in-out}
+@keyframes coast{to{transform:translateY(-7px);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.gliding #guide svg{animation:none}}
+@media(max-height:650px){main{gap:7px}#guide svg{height:60px}#guide{gap:14px}#tune{padding:0}}
+@media(max-height:480px) and (min-width:530px){
+ #tune{grid-template-columns:1fr 1fr;gap:24px}#tune label{gap:5px;grid-template-columns:46px 1fr 46px}
+}
+@media(max-height:385px){#guide svg{display:none}#guide{gap:10px}#guide p{margin:0}}
+#modes,#tools,#pointerTune,#how{display:none}
+.online #modes{display:flex;gap:4px;padding:4px;background:#202e2c;border-radius:16px}
+#modes button{flex:1;min-height:38px;border-radius:12px;background:none;color:#bcd0c9;white-space:nowrap;padding:0 5px}
+#modes [aria-pressed=true]{color:#11251c;background:#a7edbe}
+.online.track #tune{display:none}
+.online.track #pointerTune{display:flex;gap:10px;align-items:center;font-size:14px}
+#speed{margin:0;min-width:40px;flex:1;accent-color:#a7edbe;min-height:38px}
+#speedValue{color:#a7edbe;width:45px;text-align:right}
+.online.track #tools{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#tools button{min-height:43px;font-size:14px;padding:0;border-radius:10px;touch-action:manipulation}
+#tools button:active{background:#a7edbe;color:#111818}
+.online.track #how{display:block;font-size:14px;padding:0 12px}
+.track.online #guide svg{display:none}
+#readme{width:min(92%,390px);color:#ecf4f0;background:#20302e;border:1px solid #45625a;border-radius:22px;padding:22px}
+#readme::backdrop{background:#060c0ccc}
+#readme p{margin:14px 0;line-height:1.8}
+#readme button{background:#a7edbe;color:#11251c;width:100%}
+#readme strong{color:#e0f1e7}
+#pad .contact{position:absolute;width:46px;height:46px;border-radius:50%;background:#a7edbe29;border:1px solid #a7edbe;transform:translate(-50%,-50%);pointer-events:none}
+.track #mark{display:none}
+.track #guide{max-width:86%;gap:20px}
+.track #guide p{max-width:95%;text-wrap:balance}
+.track .gliding #guide{opacity:1}
+@media(max-height:720px){main{gap:8px}#guide svg{height:70px}#guide{gap:14px}}
+@media(max-height:485px) and (min-width:510px){
+ .online main{display:grid;grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:36px 46px 1fr auto 46px;gap:7px 12px}
+ .online #pad{grid-column:1;grid-row:1/6;height:100%}
+ .online header,.online #modes,.online #tune,.online footer,.online #tools,.online #pointerTune{grid-column:2}
+ .online #tune{grid-template-columns:1fr;gap:2px}
+ .online footer{grid-row:5}
+ .online.track #tools{grid-template-columns:repeat(3,1fr);gap:4px}
+ #tools button{min-height:32px}
+ .online footer button{padding:0 6px;font-size:13px}
+}
+@media(max-width:365px){#tools button{font-size:13px}#how,#action{padding:0 10px}.track #guide p{font-size:13px}}
+</style>
+<main>
+<header><div class="brand"><svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 22V12m10 14V6m10 14V10"/></svg>轻滑</div>
+<span id="status" role="status">正在连接</span></header>
+<nav id="modes" aria-label="操作模式"><button id="scrollMode" aria-pressed="true">专用滚动</button><button id="trackMode" aria-pressed="false">触控板</button></nav>
+<section id="pad" aria-label="单指滚动区">
+<div id="guide">
+<svg viewBox="0 0 44 120" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 11-11 11 11M11 103l11 11 11-11"/><rect x="10" y="34" width="24" height="52" rx="12"/><circle cx="22" cy="60" r="5" fill="currentColor" stroke="none"/></svg>
+<h1 id="title">正在配对</h1><p id="hint">请保持电脑端开启</p></div>
+<form id="form" hidden><h1>连接电脑</h1><input id="pin" aria-label="电脑上的八位配对码" inputmode="numeric" autocomplete="off" placeholder="8 位配对码" pattern="[0-9]{8}" maxlength="8" required><p id="error">输入电脑窗口中的配对码</p><button>连接</button></form>
+<div id="mark"></div>
+</section>
+<section id="tune" aria-label="滚动设置">
+<label for="gain">灵敏度<input id="gain" type="range" min="4" max="30" step="1" value="14"><output id="gainValue" for="gain"></output></label>
+<label for="glide">惯性<input id="glide" type="range" min="0" max="100" step="5" value="50"><output id="glideValue" for="glide"></output></label>
+</section>
+<section id="tools" aria-label="快捷键">
+<button data-key="copy">复制</button><button data-key="paste">粘贴</button><button data-key="undo">撤销</button><button data-key="shot">截图</button><button data-key="prev" aria-label="反向切换应用">反向</button><button data-key="next" aria-label="切换应用">切换</button>
+</section>
+<label id="pointerTune" for="speed">光标速度<input type="range" id="speed" min="5" max="40" step="1" value="18"><output id="speedValue" for="speed"></output></label>
+<dialog id="readme"><h1>触控板手势</h1>
+<p><strong>单指</strong> 滑动移动光标，轻点左击。快速点两次可双击，第二次按住移动即可拖动，松手放下。</p>
+<p><strong>双指</strong> 轻点右击，并拢或张开放缩，平移上下或左右滚动。纵向滚动沿用「专用滚动」的两项设置。惯性中轻触只会刹停。</p>
+<p><strong>三指</strong> 向左滑切换应用，向右滑反向切换。系统占用手势时可用下方按钮。截图后可拖选区域。</p>
+<button id="dismiss">知道了</button></dialog>
+<footer><button id="defaults">恢复默认</button><button id="how">手势说明</button><span>把鼠标停在要阅读的窗口内</span><button id="action" hidden>暂停</button></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pad = $('pad'), action = $('action');
+let key = location.hash.slice(1), ws, online = false, finger = null, y = 0, pending = 0, frame = 0;
+if (key) history.replaceState(null, '', '/');
+function state(label, title, hint, button='') {
+  $('status').textContent = label;
+  $('title').textContent = title;
+  $('hint').textContent = hint;
+  action.hidden = !button;
+  action.textContent = button;
+  $('form').hidden = true;
+  $('guide').hidden = false;
+  document.body.classList.toggle('online',online);
+}
+function ask(message) {
+  state('待配对','','');
+  $('form').hidden = false;
+  $('guide').hidden = true;
+  $('error').textContent = message;
+  $('pin').value = '';
+}
+let pulse = 0, retry = 0;
+function stopChecks() {
+  clearInterval(pulse);
+  clearTimeout(retry);
+  pulse = retry = 0;
+}
+function connect(attempt = 0) {
+  stopChecks();
+  if (!key) return ask('输入电脑窗口中的配对码');
+  state(attempt ? '正在重连' : '正在连接', attempt ? '正在恢复连接' : '正在配对','请保持电脑端开启');
+  const socket = new WebSocket('ws://' + location.host + '/pad');
+  ws = socket;
+  let lastReply = 0;
+  const timer = setTimeout(() => { if (ws === socket && !online) lost(1006); },5500);
+  function lost(code) {
+    clearTimeout(timer);
+    if (ws !== socket) return;
+    const paired = online;
+    stopChecks();
+    online = false;
+    ws = null;
+    clearTrack();
+    reset();
+    if (socket.readyState < 2) socket.close();
+    if ($('readme').open) $('readme').close();
+    if (code === 4403) return ask('配对码无效或已过期，请重新扫码');
+    if (code === 4500) return state('已断开','电脑未接收操作','请检查电脑窗口','重试');
+    const next = paired ? 1 : attempt + 1;
+    if (!document.hidden && (paired || attempt) && next <= 3 &&
+        (code === 1006 || (code === 4409 && attempt))) {
+      state('正在重连','电脑暂未响应','正在重试 ' + next + ' / 3','暂停');
+      retry = setTimeout(() => connect(next), next * 1100);
+      return;
+    }
+    if (code === 4409) return state('未连接','已有设备连接','请先断开另一台设备','重试');
+    state('已断开','电脑未响应','若轻滑已退出，请重新打开并扫码','重连');
+  }
+  function check() {
+    if (ws !== socket || !online) return;
+    if (performance.now() - lastReply > 5000 || socket.readyState !== 1) return lost(1006);
+    socket.send('ping');
+  }
+  socket.onopen = () => { if (ws === socket) socket.send(key); };
+  socket.onmessage = e => {
+    if (socket !== ws) return;
+    if (e.data === 'ready') {
+      clearTimeout(timer);
+      lastReply = performance.now();
+      online = true;
+      state('已连接','单指上下滑动','上滑往下读，轻触即可刹停','暂停');
+      chooseMode(track);
+      check();
+      pulse = setInterval(check,1200);
+      return;
+    }
+    const reply = /^pong:([01]):([0-9]+)$/.exec(e.data);
+    if (!reply || !online) return;
+    lastReply = performance.now();
+    const background = reply[1] === '1';
+    $('status').textContent = background ? '已连接 · 电脑后台' : '已连接';
+    $('status').title = '电脑累计滚动 ' + (Number(reply[2])/120).toFixed(2) + ' 格';
+  };
+  socket.onclose = e => lost(e.code);
+}
+function pause() {
+  stopChecks();
+  clearTrack();
+  halt();
+  online = false;
+  reset();
+  const old = ws;
+  ws = null;
+  if (old) old.close();
+  state('已暂停','操作已暂停','点按继续，重新连接电脑','继续');
+}
+$('form').onsubmit = e => { e.preventDefault(); key = $('pin').value; $('pin').blur(); connect(); };
+action.onclick = () => online || retry ? pause() : connect();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (retry || (ws && ws.readyState < 2))) pause();
+});
+// 两个偏好不含配对信息。按手机浏览器和电脑 IP 保存，端口变化也能沿用。
+const gain = $('gain'), glide = $('glide');
+function showPrefs(save) {
+  $('gainValue').textContent = (gain.value / 10).toFixed(1) + '×';
+  $('glideValue').textContent = +glide.value ? glide.value + '%' : '关闭';
+  if (save) {
+    try { document.cookie = 'qinghua2=' + gain.value + '-' + glide.value + '; Max-Age=31536000; Path=/; SameSite=Strict'; }
+    catch {} // 部分内置浏览器禁用存储，本次仍可使用。
+  }
+}
+try {
+  const saved = document.cookie.match(/(?:^|;\s*)qinghua2=(\d{1,2})-(\d{1,3})(?:;|$)/);
+  if (saved) { gain.value = saved[1]; glide.value = saved[2]; }
+} catch {}
+showPrefs(false);
+for (const control of [gain, glide]) {
+  control.onpointerdown = halt;
+  control.oninput = () => { halt(); showPrefs(false); };
+  control.onchange = () => showPrefs(true);
+}
+$('defaults').onclick = () => {
+  halt();
+  if (track) { clearTrack(); speed.value = 18; saveSpeed(); return; }
+  gain.value = 14;
+  glide.value = 50;
+  showPrefs(true);
+};
+
+let samples = [], lastMove = 0, travel = 0, direction = 0;
+function reset() {
+  finger = null;
+  pending = 0;
+  samples = [];
+  direction = travel = lastMove = 0;
+  cancelAnimationFrame(frame);
+  frame = 0;
+  pad.classList.remove('moving','gliding');
+  if (online) {
+    $('title').textContent = track ? '单指移动 · 轻点左击' : '单指上下滑动';
+    $('hint').textContent = track ? '双指滚动、捏合或轻点右击' : '上滑往下读，轻触即可刹停';
+  }
+}
+function halt() {
+  reset();
+  if (online && ws.readyState === 1) ws.send('stop');
+}
+function flush() {
+  frame = 0;
+  // 延续第一版的距离基准，1× 对应 48 CSS 像素一格。保留不足 1 单位的余量。
+  const units = Math.trunc(pending);
+  pending -= units;
+  if (!online || ws.readyState !== 1 || ws.bufferedAmount > 256) return false;
+  if (units) ws.send(String(Math.min(360, Math.max(-360, units))));
+  return true;
+}
+function accumulate(dy) {
+  pending += dy * (120 / 48) * (gain.value / 10);
+}
+function coast(speed) {
+  // 速度以 CSS 像素/毫秒计。按实际帧间隔积分，60 Hz 和 120 Hz 的滑行距离相近。
+  const tau = 60 + 2.6 * +glide.value;
+  let velocity = Math.sign(speed) * Math.min(2.4, Math.abs(speed)) * .82;
+  let last = performance.now(), start = last;
+  pad.classList.add('gliding');
+  $('title').textContent = '惯性滚动中';
+  $('hint').textContent = '轻触此处立即停止';
+  function animate(now) {
+    if (!online || document.hidden || now - last > 85) return halt();
+    const dt = Math.max(0, now - last);
+    last = Math.max(last, now);
+    const decay = Math.exp(-dt / tau);
+    accumulate(velocity * tau * (1 - decay));
+    velocity *= decay;
+    if (!flush()) return halt();
+    if (Math.abs(velocity) < .025 || now - start >= 1300) return reset();
+    frame = requestAnimationFrame(animate);
+  }
+  frame = requestAnimationFrame(animate);
+}
+function releaseSpeed(t) {
+  // 只取最近同向的一小段。按住再松手、短距离微调或慢速拖动均不甩出。
+  if (samples.length < 2 || t - lastMove > 70 || travel < 12) return 0;
+  const [t0, y0] = samples[0];
+  const span = t - t0;
+  if (span < 6 || span > 180) return 0;
+  const v = (y - y0) / span;
+  return Math.abs(v) >= .25 ? v : 0;
+}
+function finish(e) {
+  if (finger !== e.pointerId) return;
+  if (e.type !== 'pointerup') return halt();
+  cancelAnimationFrame(frame);
+  const v = releaseSpeed(e.timeStamp);
+  finger = null;
+  pad.classList.remove('moving');
+  if (!flush()) return halt();
+  if (+glide.value && v) coast(v);
+  else reset();
+}
+function mark(e) {
+  const r = pad.getBoundingClientRect();
+  $('mark').style.left = (e.clientX-r.left)+'px';
+  $('mark').style.top = (e.clientY-r.top)+'px';
+}
+pad.addEventListener('pointerdown', e => {
+  if (!online || track) return;
+  if (!e.isPrimary || finger !== null) return halt();
+  halt();
+  finger = e.pointerId;
+  y = e.clientY;
+  samples.push([e.timeStamp,y]);
+  pad.setPointerCapture(finger);
+  pad.classList.add('moving');
+  mark(e);
+});
+pad.addEventListener('pointermove', e => {
+  if (!track && finger === e.pointerId) { scrollToY(e.clientY, e.timeStamp); mark(e); }
+});
+function scrollToY(nextY, time) {
+  const dy = nextY - y;
+  if (dy) {
+    const t = time;
+    if (direction * dy < 0 || (lastMove && t-lastMove > 100)) {
+      travel = 0;
+      samples = [[lastMove,y]];
+    }
+    direction = Math.sign(dy);
+    travel += Math.abs(dy);
+    lastMove = t;
+    y = nextY;
+    samples.push([t,y]);
+    while (samples.length > 2 && t-samples[0][0] > 85) samples.shift();
+    accumulate(dy);
+    if (!frame) frame = requestAnimationFrame(flush);
+  }
+}
+for (const name of ['pointerup','pointercancel','lostpointercapture'])
+  pad.addEventListener(name, e => { if (!track) finish(e); });
+pad.oncontextmenu = e => { if (online) e.preventDefault(); };
+/* TOUCHPAD_JS */
+connect();
+</script>
+</html>
